@@ -22,7 +22,8 @@ def img_to_braille(img):
             idx = 0
             for i in range(8):
                 y, x = INDICES[i]
-                idx |= col[y, x] << i
-            output += chr(0x2800 + idx)
+                idx |= int(col[y, x] << i)
+            codepoint = 0x2800 + idx
+            output += chr(codepoint)
         output += "\n"
     return output

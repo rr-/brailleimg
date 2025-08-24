@@ -99,7 +99,7 @@ def get_bayer_matrix(n: int) -> np.array:
 
 def get_bayer_index_matrix(n: int) -> np.array:
     if n == 0:
-        return np.array([[0, 2], [3, 1]], np.float)
+        return np.array([[0, 2], [3, 1]], np.float32)
     mat = get_bayer_index_matrix(n - 1)
     return np.bmat(
         [
@@ -119,7 +119,7 @@ def bayer(img: np.array, order=2) -> np.array:
 
 
 def error_diffusion(img: np.array, method: str) -> np.array:
-    ni = np.array(img, np.float)
+    ni = np.array(img, np.float32)
 
     diff_map = DIFFUSION_MAPS.get(method.lower())
 
