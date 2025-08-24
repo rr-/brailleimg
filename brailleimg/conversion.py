@@ -13,7 +13,7 @@ def img_to_braille(img):
         img,
         ((0, padded_height - height), (0, padded_width - width)),
         mode="constant",
-        constant_values=1,
+        constant_values=0,
     )
 
     output = ""
