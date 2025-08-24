@@ -57,9 +57,7 @@ DITHER_ALGORITHMS = {
 @click.option(
     "--height", type=int, help="maximum output height (in terminal lines)"
 )
-@click.option(
-    "--threshold", default=0.5, type=float, help='output "brightness"'
-)
+@click.option("--threshold", default=128, type=int, help="numeric 0..255")
 @click.option(
     "--dither",
     type=click.Choice(DITHER_ALGORITHMS.keys()),
@@ -77,7 +75,7 @@ DITHER_ALGORITHMS = {
 def cli(
     width: T.Optional[int],
     height: T.Optional[int],
-    threshold: float,
+    threshold: int,
     dither: str,
     invert: bool,
     font_ar: float,
@@ -102,10 +100,10 @@ def cli(
 
     img = skimage.transform.resize(img, (height, width), mode="constant")
     if invert:
-        threshold = 1 - threshold
+        threshold = 1 - threshold / 255
         img = skimage.util.invert(img)
 
-    img = img + 0.5 - threshold
+    img = img + 0.5 - threshold / 255
     img = DITHER_ALGORITHMS[dither](img)
 
     print(img_to_braille(img), end="")
