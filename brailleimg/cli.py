@@ -2,20 +2,19 @@ import shutil
 import typing as T
 from pathlib import Path
 
-from brailleimg.conversion import img_to_braille
-from brailleimg.dither import (
-    bayer,
-    error_diffusion,
-    quantize,
-    random_noise,
-)
-from brailleimg.util import fit_inside
-
 import click
 import click_pathlib
-from PIL import Image
 import numpy as np
+from PIL import Image
+
+from brailleimg.conversion import (
+    fmt_codepoint_blocks,
+    fmt_codepoint_braille,
+    img_to_text,
+)
+from brailleimg.dither import bayer, error_diffusion, quantize, random_noise
 from brailleimg.preprocess import median_threshold, otsu_threshold
+from brailleimg.util import fit_inside
 
 
 def try_all_algorithms(img) -> None:
@@ -24,7 +23,7 @@ def try_all_algorithms(img) -> None:
             continue
         dithered_img = func(img)
         print(f"{name}:")
-        print(img_to_braille(dithered_img))
+        print(img_to_text(dithered_img))
         print()
     exit(0)
 
@@ -75,6 +74,12 @@ DITHER_ALGORITHMS = {
     help="output is meant to be viewed on a dark terminal",
 )
 @click.option(
+    "-F",
+    "--full-blocks",
+    is_flag=True,
+    help="use solid blocks (requires a capable font)",
+)
+@click.option(
     "--font-ar", default=0.5, type=float, help="adjust font aspect ratio"
 )
 def cli(
@@ -83,6 +88,7 @@ def cli(
     threshold: str,
     dither: str,
     invert: bool,
+    full_blocks: bool,
     font_ar: float,
     path: Path,
 ) -> None:
@@ -128,4 +134,12 @@ def cli(
     img = img + 0.5 - threshold_float
     img = DITHER_ALGORITHMS[dither](img)
 
-    print(img_to_braille(img), end="")
+    print(
+        img_to_text(
+            img,
+            fmt_codepoint=fmt_codepoint_blocks
+            if full_blocks
+            else fmt_codepoint_braille,
+        ),
+        end="",
+    )
