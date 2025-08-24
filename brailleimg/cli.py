@@ -115,16 +115,15 @@ def parse_args() -> argparse.Namespace:
 
 
 def run(args: argparse.Namespace) -> None:
-    bbox_width = args.width * CHAR_WIDTH
-    bbox_height = args.height * CHAR_HEIGHT
-
     pil_img = Image.open(args.path).convert("L")
     width, height = fit_inside(
-        pil_img.width * (args.font_ar / (CHAR_WIDTH / CHAR_HEIGHT)),
+        pil_img.width / args.font_ar,
         pil_img.height,
-        bbox_width,
-        bbox_height,
+        args.width,
+        args.height,
     )
+    width *= CHAR_WIDTH
+    height *= CHAR_HEIGHT
     pil_img = pil_img.resize((width, height), resample=Image.BILINEAR)
     img = np.array(pil_img, dtype=np.float32) / 255.0
 
