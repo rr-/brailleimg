@@ -1,0 +1,18 @@
+[project]
+name = "brailleimg"
+version = "0.1"
+description = "Image to braillecode converter"
+authors = [ { name = "Dash", email = "dash@wind.garden" } ]
+dependencies = [
+    "scikit-image",
+    "numpy",
+    "click-pathlib",
+    "click",
+]
+requires-python='>=3.12'
+
+[project.scripts]
+brailleimg = "brailleimg.__main__:cli"
+
+[project.optional-dependencies]
+tests = ["pytest"]
