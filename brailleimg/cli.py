@@ -16,6 +16,8 @@ import click_pathlib
 import skimage.io
 import skimage.transform
 import skimage.util
+import numpy as np
+from brailleimg.preprocess import median_threshold, otsu_threshold
 
 
 def try_all_algorithms(img) -> None:
@@ -57,7 +59,12 @@ DITHER_ALGORITHMS = {
 @click.option(
     "--height", type=int, help="maximum output height (in terminal lines)"
 )
-@click.option("--threshold", default=128, type=int, help="numeric 0..255")
+@click.option(
+    "--threshold",
+    default="128",
+    type=str,
+    help="'median', 'otsu', or numeric 0..255",
+)
 @click.option(
     "--dither",
     type=click.Choice(DITHER_ALGORITHMS.keys()),
@@ -75,7 +82,7 @@ DITHER_ALGORITHMS = {
 def cli(
     width: T.Optional[int],
     height: T.Optional[int],
-    threshold: int,
+    threshold: str,
     dither: str,
     invert: bool,
     font_ar: float,
@@ -99,11 +106,29 @@ def cli(
     )
 
     img = skimage.transform.resize(img, (height, width), mode="constant")
+
+    # Compute integer threshold (0..255) via median/otsu or numeric input
+    match threshold.strip().lower():
+        case "median":
+            arr_uint8 = (img * 255).astype(np.uint8)
+            threshold_int = median_threshold(arr_uint8)
+        case "otsu":
+            arr_uint8 = (img * 255).astype(np.uint8)
+            threshold_int = otsu_threshold(arr_uint8)
+        case _:
+            try:
+                threshold_int = int(threshold)
+            except ValueError:
+                raise click.UsageError("Invalid --threshold value.")
+
+    # Normalize and apply optional inversion
+    threshold_float = threshold_int / 255.0
     if invert:
-        threshold = 1 - threshold / 255
+        threshold_float = 1 - threshold_float
         img = skimage.util.invert(img)
 
-    img = img + 0.5 - threshold / 255
+    # Shift image by threshold before dithering
+    img = img + 0.5 - threshold_float
     img = DITHER_ALGORITHMS[dither](img)
 
     print(img_to_braille(img), end="")
