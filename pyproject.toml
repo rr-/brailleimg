@@ -5,14 +5,12 @@ description = "Image to braillecode converter"
 authors = [ { name = "Dash", email = "dash@wind.garden" } ]
 dependencies = [
     "numpy",
-    "click-pathlib",
-    "click",
     "pillow>=11.3.0",
 ]
 requires-python='>=3.12'
 
 [project.scripts]
-brailleimg = "brailleimg.__main__:cli"
+brailleimg = "brailleimg.__main__:main"
 
 [project.optional-dependencies]
 tests = ["pytest"]

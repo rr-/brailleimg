@@ -1,9 +1,7 @@
+import argparse
 import shutil
-import typing as T
 from pathlib import Path
 
-import click
-import click_pathlib
 import numpy as np
 from PIL import Image
 
@@ -15,6 +13,19 @@ from brailleimg.conversion import (
 from brailleimg.dither import bayer, error_diffusion, quantize, random_noise
 from brailleimg.preprocess import median_threshold, otsu_threshold
 from brailleimg.util import fit_inside
+
+# The codepoint pixel coverage
+CHAR_WIDTH = 2
+CHAR_HEIGHT = 4
+
+
+def _existing_file(path_str: str) -> Path:
+    p = Path(path_str)
+    if not p.exists():
+        raise argparse.ArgumentTypeError(f"'{path_str}' does not exist")
+    if not p.is_file():
+        raise argparse.ArgumentTypeError(f"'{path_str}' is not a file")
+    return p
 
 
 def try_all_algorithms(img) -> None:
@@ -48,61 +59,68 @@ DITHER_ALGORITHMS = {
 }
 
 
-@click.command()
-@click.argument("path", type=click_pathlib.Path(exists=True, dir_okay=False))
-@click.option(
-    "--width", type=int, help="maximum output width (in terminal columns)"
-)
-@click.option(
-    "--height", type=int, help="maximum output height (in terminal lines)"
-)
-@click.option(
-    "--threshold",
-    default="128",
-    type=str,
-    help="'median', 'otsu', or numeric 0..255",
-)
-@click.option(
-    "--dither",
-    type=click.Choice(DITHER_ALGORITHMS.keys()),
-    default=list(DITHER_ALGORITHMS.keys())[0],
-    help="algorithm to quantize",
-)
-@click.option(
-    "--invert",
-    is_flag=True,
-    help="output is meant to be viewed on a dark terminal",
-)
-@click.option(
-    "-F",
-    "--full-blocks",
-    is_flag=True,
-    help="use solid blocks (requires a capable font)",
-)
-@click.option(
-    "--font-ar", default=0.5, type=float, help="adjust font aspect ratio"
-)
-def cli(
-    width: T.Optional[int],
-    height: T.Optional[int],
-    threshold: str,
-    dither: str,
-    invert: bool,
-    full_blocks: bool,
-    font_ar: float,
-    path: Path,
-) -> None:
-    """Convert image to braille."""
-    if width is None:
-        width = shutil.get_terminal_size().columns - 1
-    if height is None:
-        height = shutil.get_terminal_size().lines - 1
-    bbox_width = width << 1
-    bbox_height = height << 2
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        prog="brailleimg",
+        description="Convert image to text using Braille symbols.",
+    )
+    parser.add_argument(
+        "path", type=_existing_file, help="image file to convert"
+    )
+    parser.add_argument(
+        "--width",
+        type=int,
+        help="maximum output width (in terminal columns)",
+        default=shutil.get_terminal_size().columns - 1,
+    )
+    parser.add_argument(
+        "--height",
+        type=int,
+        help="maximum output height (in terminal lines)",
+        default=shutil.get_terminal_size().lines - 1,
+    )
+    parser.add_argument(
+        "--threshold",
+        default="128",
+        help="'median', 'otsu', or numeric 0..255",
+        type=lambda x: (
+            x
+            if x in ["median", "otsu"] or (x.isdigit() and 0 <= int(x) <= 255)
+            else argparse.ArgumentTypeError(
+                "Must be 'median', 'otsu', or a number between 0 and 255"
+            )
+        ),
+    )
+    parser.add_argument(
+        "--dither",
+        choices=list(DITHER_ALGORITHMS.keys()),
+        default=list(DITHER_ALGORITHMS.keys())[0],
+        help="algorithm to quantize",
+    )
+    parser.add_argument(
+        "--invert",
+        action="store_true",
+        help="output is meant to be viewed on a dark terminal",
+    )
+    parser.add_argument(
+        "-F",
+        "--full-blocks",
+        action="store_true",
+        help="use solid blocks (requires a capable font)",
+    )
+    parser.add_argument(
+        "--font-ar", type=float, default=0.5, help="adjust font aspect ratio"
+    )
+    return parser.parse_args()
 
-    pil_img = Image.open(path).convert("L")
+
+def run(args: argparse.Namespace) -> None:
+    bbox_width = args.width * CHAR_WIDTH
+    bbox_height = args.height * CHAR_HEIGHT
+
+    pil_img = Image.open(args.path).convert("L")
     width, height = fit_inside(
-        pil_img.width * (font_ar / 0.5),  # 4:2 in Braille characters
+        pil_img.width * (args.font_ar / (CHAR_WIDTH / CHAR_HEIGHT)),
         pil_img.height,
         bbox_width,
         bbox_height,
@@ -111,7 +129,7 @@ def cli(
     img = np.array(pil_img, dtype=np.float32) / 255.0
 
     # Compute integer threshold (0..255) via median/otsu or numeric input
-    match threshold.strip().lower():
+    match args.threshold.strip().lower():
         case "median":
             arr_uint8 = (img * 255).astype(np.uint8)
             threshold_int = median_threshold(arr_uint8)
@@ -119,27 +137,26 @@ def cli(
             arr_uint8 = (img * 255).astype(np.uint8)
             threshold_int = otsu_threshold(arr_uint8)
         case _:
-            try:
-                threshold_int = int(threshold)
-            except ValueError:
-                raise click.UsageError("Invalid --threshold value.")
+            threshold_int = int(args.threshold)
 
     # Normalize and apply optional inversion
     threshold_float = threshold_int / 255.0
-    if invert:
+    if args.invert:
         threshold_float = 1 - threshold_float
         img = 1 - img
 
     # Shift image by threshold before dithering
     img = img + 0.5 - threshold_float
-    img = DITHER_ALGORITHMS[dither](img)
+    img = DITHER_ALGORITHMS[args.dither](img)
 
     print(
         img_to_text(
             img,
-            fmt_codepoint=fmt_codepoint_blocks
-            if full_blocks
-            else fmt_codepoint_braille,
+            fmt_codepoint=(
+                fmt_codepoint_blocks
+                if args.full_blocks
+                else fmt_codepoint_braille
+            ),
         ),
         end="",
     )

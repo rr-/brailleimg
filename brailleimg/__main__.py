@@ -1,9 +1,10 @@
-from brailleimg.cli import cli
+from brailleimg.cli import parse_args, run
 
 
-def init() -> None:
-    if __name__ == "__main__":
-        cli()
+def main() -> None:
+    args = parse_args()
+    run(args)
 
 
-init()
+if __name__ == "__main__":
+    main()
