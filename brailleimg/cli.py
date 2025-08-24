@@ -13,9 +13,7 @@ from brailleimg.util import fit_inside
 
 import click
 import click_pathlib
-import skimage.io
-import skimage.transform
-import skimage.util
+from PIL import Image
 import numpy as np
 from brailleimg.preprocess import median_threshold, otsu_threshold
 
@@ -96,16 +94,15 @@ def cli(
     bbox_width = width << 1
     bbox_height = height << 2
 
-    img = skimage.io.imread(path, as_gray=True)
-    width, height = img.shape[1], img.shape[0]
+    pil_img = Image.open(path).convert("L")
     width, height = fit_inside(
-        width * (font_ar / 0.5),  # 4:2 in Braille characters
-        height,
+        pil_img.width * (font_ar / 0.5),  # 4:2 in Braille characters
+        pil_img.height,
         bbox_width,
         bbox_height,
     )
-
-    img = skimage.transform.resize(img, (height, width), mode="constant")
+    pil_img = pil_img.resize((width, height), resample=Image.BILINEAR)
+    img = np.array(pil_img, dtype=np.float32) / 255.0
 
     # Compute integer threshold (0..255) via median/otsu or numeric input
     match threshold.strip().lower():
@@ -125,7 +122,7 @@ def cli(
     threshold_float = threshold_int / 255.0
     if invert:
         threshold_float = 1 - threshold_float
-        img = skimage.util.invert(img)
+        img = 1 - img
 
     # Shift image by threshold before dithering
     img = img + 0.5 - threshold_float
