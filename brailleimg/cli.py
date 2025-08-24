@@ -69,18 +69,21 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--width",
+        "-W",
         type=int,
         help="maximum output width (in terminal columns)",
         default=shutil.get_terminal_size().columns - 1,
     )
     parser.add_argument(
         "--height",
+        "-H",
         type=int,
         help="maximum output height (in terminal lines)",
         default=shutil.get_terminal_size().lines - 1,
     )
     parser.add_argument(
         "--threshold",
+        "-T",
         default="128",
         help="'median', 'otsu', or numeric 0..255",
         type=lambda x: (
@@ -93,12 +96,14 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--dither",
+        "-D",
         choices=list(DITHER_ALGORITHMS.keys()),
         default=list(DITHER_ALGORITHMS.keys())[0],
         help="algorithm to quantize",
     )
     parser.add_argument(
         "--invert",
+        "-I",
         action="store_true",
         help="output is meant to be viewed on a dark terminal",
     )

@@ -16,6 +16,11 @@ tests = [
     { name = "pytest" },
 ]
 
+[package.dev-dependencies]
+dev = [
+    { name = "pytest" },
+]
+
 [package.metadata]
 requires-dist = [
     { name = "numpy" },
@@ -23,6 +28,9 @@ requires-dist = [
     { name = "pytest", marker = "extra == 'tests'" },
 ]
 provides-extras = ["tests"]
+
+[package.metadata.requires-dev]
+dev = [{ name = "pytest", specifier = ">=8.4.1" }]
 
 [[package]]
 name = "colorama"
