@@ -4,7 +4,6 @@ from pathlib import Path
 
 from brailleimg.conversion import img_to_braille
 from brailleimg.dither import (
-    DIFFUSION_MAPS,
     bayer,
     error_diffusion,
     quantize,

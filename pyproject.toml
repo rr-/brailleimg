@@ -16,3 +16,6 @@ brailleimg = "brailleimg.__main__:cli"
 
 [project.optional-dependencies]
 tests = ["pytest"]
+
+[tool.ruff]
+line-length = 80

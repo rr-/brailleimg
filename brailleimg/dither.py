@@ -112,8 +112,8 @@ def get_bayer_index_matrix(n: int) -> np.array:
 def bayer(img: np.array, order=2) -> np.array:
     bayer_matrix = get_bayer_matrix(order)
     xx, yy = np.meshgrid(range(img.shape[1]), range(img.shape[0]))
-    xx %= 2 ** order
-    yy %= 2 ** order
+    xx %= 2**order
+    yy %= 2**order
     factor_threshold_matrix = bayer_matrix[yy, xx]
     return img < factor_threshold_matrix
 
