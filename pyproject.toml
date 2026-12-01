@@ -2,7 +2,7 @@
 name = "brailleimg"
 version = "0.1"
 description = "Image to braillecode converter"
-authors = [ { name = "Dash", email = "dash@wind.garden" } ]
+authors = [ { name = "Dash", email = "dash@bad.pink" } ]
 dependencies = [
     "numpy",
     "pillow>=11.3.0",
